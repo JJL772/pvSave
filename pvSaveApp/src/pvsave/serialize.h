@@ -57,7 +57,13 @@ namespace pvsave {
      */
     void pindent(FILE* fp, int indent);
 
-    std::pair<bool, Data> dataParseString(const char* pstring, ETypeCode expected);
+    /**
+     * \brief Parse a string into an intermediate data representation.
+     * \param pstring The string to parse, not necessarily null terminated!
+     * \param len The length of the string.
+     * \param expected The expected type for the incoming data.
+     */
+    std::pair<bool, Data> dataParseString(const char* pstring, size_t len, ETypeCode expected);
 
     /**
      * \brief Convert data in a variant to string

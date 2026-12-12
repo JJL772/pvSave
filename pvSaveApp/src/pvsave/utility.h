@@ -40,6 +40,18 @@ constexpr size_t size_max() {
 	return a > b ? a : b;
 }
 
+/* min() implementation provided to avoid <algorithm> */
+template <typename A>
+inline constexpr A min(const A& a, const A& b) {
+    return (a < b) ? a : b;
+}
+
+/* max() implementation provided to avoid <algorithm> */
+template <typename A>
+inline constexpr A max(const A& a, const A& b) {
+    return (a > b) ? a : b;
+}
+
 /**
  * \brief Returns the maximum alignment of the types if the sequence
  */

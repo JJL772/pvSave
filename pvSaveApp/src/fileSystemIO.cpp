@@ -249,12 +249,7 @@ bool fileSystemIO::readJson(std::map<std::string, Data>& pvs) {
         .yajl_string = [](void* c, const unsigned char* value, size_t l) -> int {
             auto pc = static_cast<JsonReadState*>(c);
             if (!pc->skip) {
-                auto* pstr = const_cast<unsigned char*>(value);
-                // FIXME: SUCKS!! avoid copy, directly modify string...
-                auto c = *(pstr + l);
-                *(pstr + l) = 0;
-                auto result = dataParseString((const char*)pstr, pc->type);
-                *(pstr + l) = c;
+                auto result = dataParseString(reinterpret_cast<const char*>(value), l, pc->type);
                 if (!result.first) {
                     LOG_ERR("%s: Unable to parse data for %s\n", funcName, pc->curPv.c_str());
                 }
@@ -379,7 +374,7 @@ bool fileSystemIO::readText(std::map<std::string, Data> &pvs) {
         }
 
         // Parse the data into a variant
-        auto value = pvsave::dataParseString(parsedValue.c_str(), typeCode.second);
+        auto value = pvsave::dataParseString(parsedValue.c_str(), parsedValue.length(), typeCode.second);
         if (!value.first) {
             LOG_ERR("%s: file %s, line %d: unable to parse value '%s'\n", funcName, path_.c_str(), line, pval);
             continue;

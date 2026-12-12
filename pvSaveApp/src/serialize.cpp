@@ -22,6 +22,9 @@
 #include "epicsAssert.h"
 
 #include "pvsave/serialize.h"
+#include "pvsave/utility.h"
+
+using namespace pvsave;
 
 template<typename T> int parseValue(const char* str, T* out);
 template<> int parseValue<epicsInt8>(const char* str, epicsInt8* out) { return epicsParseInt8(str, out, 10, nullptr); }
@@ -221,38 +224,43 @@ std::pair<bool, pvsave::ETypeCode> pvsave::typeCodeFromString(const char* str) {
 }
 
 template<typename T>
-void parseNumericDataFromString(pvsave::Data& out, const char* string) {
+void parseNumericDataFromString(pvsave::Data& out, const char* string, size_t len) {
+    // Numeric data is usually shorter, so it's fast enough (and easier!) to null terminate a copy.
+    char data[128];
+    strncpy(data, string, min(sizeof(data)-1, len));
+    data[min(len, sizeof(data)-1)] = 0;
+
     out.construct<T>();
-    if (parseValue(string, out.get<T>()) != 0) {
+    if (parseValue(data, out.get<T>()) != 0) {
         out.clear();
     }
 }
 
-std::pair<bool, pvsave::Data> pvsave::dataParseString(const char* pstring, ETypeCode expected) {
-    Data d;
+std::pair<bool, pvsave::Data> pvsave::dataParseString(const char* pstring, size_t len, ETypeCode expected) {
+    Data d {};
     switch(expected) {
     case ETypeCode::INT8:
-        parseNumericDataFromString<int8_t>(d, pstring); break;
+        parseNumericDataFromString<int8_t>(d, pstring, len); break;
     case ETypeCode::UINT8:
-        parseNumericDataFromString<uint8_t>(d, pstring); break;
+        parseNumericDataFromString<uint8_t>(d, pstring, len); break;
     case ETypeCode::INT16:
-        parseNumericDataFromString<int16_t>(d, pstring); break;
+        parseNumericDataFromString<int16_t>(d, pstring, len); break;
     case ETypeCode::UINT16:
-        parseNumericDataFromString<uint16_t>(d, pstring); break;
+        parseNumericDataFromString<uint16_t>(d, pstring, len); break;
     case ETypeCode::INT32:
-        parseNumericDataFromString<int32_t>(d, pstring); break;
+        parseNumericDataFromString<int32_t>(d, pstring, len); break;
     case ETypeCode::UINT32:
-        parseNumericDataFromString<uint32_t>(d, pstring); break;
+        parseNumericDataFromString<uint32_t>(d, pstring, len); break;
     case ETypeCode::INT64:
-        parseNumericDataFromString<int64_t>(d, pstring); break;
+        parseNumericDataFromString<int64_t>(d, pstring, len); break;
     case ETypeCode::UINT64:
-        parseNumericDataFromString<uint64_t>(d, pstring); break;
+        parseNumericDataFromString<uint64_t>(d, pstring, len); break;
     case ETypeCode::FLOAT:
-        parseNumericDataFromString<float>(d, pstring); break;
+        parseNumericDataFromString<float>(d, pstring, len); break;
     case ETypeCode::DOUBLE:
-        parseNumericDataFromString<double>(d, pstring); break;
+        parseNumericDataFromString<double>(d, pstring, len); break;
     case ETypeCode::STRING:
-        d.construct<std::string>(pstring); break;
+        d.construct<std::string>(pstring, len); break;
     default: break;
     }
     return {d.type_code() != ETypeCode::VOID, d};
