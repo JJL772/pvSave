@@ -17,28 +17,9 @@
 #pragma once
 
 #include <cstddef>
+#include <numeric>
 
 namespace pvsave {
-
-/**
- * \brief Returns the maximum size of the types in the sequence
- */
-template <typename T>
-constexpr size_t size_max() {
-	return sizeof(T);
-}
-
-template <typename A, typename B>
-constexpr size_t size_max() {
-	return sizeof(A) > sizeof(B) ? sizeof(A) : sizeof(B);
-}
-
-template <typename A, typename B, typename C, typename... T>
-constexpr size_t size_max() {
-	auto a = size_max<A, B>();
-	auto b = size_max<C, T...>();
-	return a > b ? a : b;
-}
 
 /* min() implementation provided to avoid <algorithm> */
 template <typename A>
@@ -53,26 +34,30 @@ inline constexpr A max(const A& a, const A& b) {
 }
 
 /**
- * \brief Returns the maximum alignment of the types if the sequence
+ * \brief Returns the size of the largest type in the sequence.
  */
-template <typename T>
-constexpr size_t align_max() {
-	return alignof(T);
+template <typename...T>
+constexpr size_t size_max() {
+    size_t SIZES[sizeof...(T)] = {sizeof(T)...};
+    size_t M = 0;
+    for (auto s : SIZES)
+        M = max(s, M);
+    return M;
 }
 
-template <typename A, typename B>
+/**
+ * \brief Returns the maximum common alignment of the types in the sequence.
+ */
+template <typename...T>
 constexpr size_t align_max() {
-	return alignof(A) > alignof(B) ? alignof(A) : alignof(B);
+    size_t ALIGNS[sizeof...(T)] = {alignof(T)...};
+    size_t A = 1;
+    for (auto a : ALIGNS)
+        A = std::lcm(A, a);
+    return A;
 }
 
-template <typename A, typename B, typename C, typename... T>
-constexpr size_t align_max() {
-	auto a = align_max<A, B>();
-	auto b = align_max<C, T...>();
-	return a > b ? a : b;
-}
-
-/** C++11 compat for C++17 features */
+/* C++11 compat for C++17 features */
 #undef IF_CONSTEXPR
 #if __cplusplus >= 201703L
 #define IF_CONSTEXPR constexpr

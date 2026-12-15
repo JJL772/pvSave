@@ -33,7 +33,7 @@ INC += pvsave/serialize.h
 INC += pvsave/utility.h
 INC += pvsave/variant.h
 
-USR_CXXFLAGS+=-std=c++14
+USR_CXXFLAGS+=-std=c++17
 
 ifdef PVXS_MAJOR_VERSION
 USR_CXXFLAGS += -DHAVE_PVXS=1
