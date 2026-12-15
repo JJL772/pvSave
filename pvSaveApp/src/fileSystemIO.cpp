@@ -34,6 +34,12 @@
 
 constexpr int MAX_LINE_LENGTH = 4096;
 
+#ifdef __rtems__
+constexpr int READ_BLOCK_SIZE = 16384;
+#else
+constexpr int READ_BLOCK_SIZE = 131072;
+#endif
+
 namespace pvsave {
 
 enum fileSystemIOType { FSIO_TYPE_TEXT, FSIO_TYPE_JSON };
@@ -291,7 +297,7 @@ bool fileSystemIO::readJson(std::map<std::string, Data>& pvs) {
     }
 
     // Alloc a working buffer in the heap (keep stack usage low!)
-    size_t bs = 16384, nread = 0;
+    size_t bs = READ_BLOCK_SIZE, nread = 0;
     unsigned char* rb = (unsigned char*)malloc(bs);
     while ((nread = fread(rb, 1, bs, handle_)) > 0) {
         if (yajl_parse(yh, rb, nread) != yajl_status_ok) {
@@ -317,7 +323,7 @@ done:
 bool fileSystemIO::readText(std::map<std::string, Data> &pvs) {
     const char *funcName = "fileSystemIO::readText";
 
-    const size_t bl = 16384;
+    const size_t bl = READ_BLOCK_SIZE;
     char *buf = (char *)malloc(bl);
 
     char *lptr = nullptr;

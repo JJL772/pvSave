@@ -136,9 +136,9 @@ class Variant {
 
 	using ProxyPtr = void(*)(Variant<Types...>* var, ProxyOp op, const void* src);
 
+public:
 	static constexpr size_t ALIGNMENT = align_max<Types...>();
 	static constexpr size_t SIZE = size_max<Types...>();
-public:
 
 	enum TypeFlags : uint16_t {
 		Movable = (1<<1),		// has move assignment
@@ -218,7 +218,8 @@ public:
 		if IF_CONSTEXPR (std::is_trivial<T>::value)
 			m_flags |= Trivial;
 
-		// Build wrappers around common type-dependent operations. This is so we can call the right methods even when no type is readily available
+		// Build wrappers around common type-dependent operations.
+        // This is so we can call the right methods even when no type is readily available
 		m_proxy = [](Variant<Types...>* v, ProxyOp op, const void* src) {
 			switch(op) {
 			case ProxyOp::Construct:
