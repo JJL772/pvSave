@@ -192,7 +192,7 @@ bool SaveContext::save()
                 lastStatus_ = 1;
                 // Fall-through to allow cleanup
             }
-            LOG_TRACE("wrote %s\n", channels_[i].channelName.c_str());
+            LOG_TRACE2("pvSave: saved '%s'\n", channels_[i].channelName.c_str());
         }
     }
     
@@ -318,13 +318,13 @@ static bool readPvList(FILE* fp, const char* defs, std::vector<std::string>& lis
 {
     MAC_HANDLE* handle = nullptr;
     if (macCreateHandle(&handle, nullptr) != 0) {
-        LOG_ERR("readPvList: macCreateHandle failed\n");
+        LOG_ERR("pvSave_AddPvSetList: macCreateHandle failed\n");
         return false;
     }
 
     char** pairs = nullptr;
     if (macParseDefns(handle, defs, &pairs) < 0) {
-        LOG_ERR("readPvList: macParseDefns failed to parse definitions string\n");
+        LOG_ERR("pvSave_AddPvSetList: macParseDefns failed to parse definitions string\n");
         macDeleteHandle(handle);
         return false;
     }
@@ -349,7 +349,7 @@ static bool readPvList(FILE* fp, const char* defs, std::vector<std::string>& lis
         char expanded[MAX_LINE_LENGTH] = {0};
         long elen = 0;
         if ((elen = macExpandString(handle, line, expanded, sizeof(expanded))) < 0) {
-            LOG_WARN("readPvList: unexpanded macro string '%s'\n", expanded);
+            LOG_WARN("pvSave_AddPvSetList: unexpanded macro string '%s'\n", expanded);
             // Treat this as a success
         }
 
@@ -367,7 +367,7 @@ static bool readPvList(FILE* fp, const char* defs, std::vector<std::string>& lis
         // Only insert if there's something left
         if (*l) {
             list.push_back(l);
-            LOG_TRACE("Adding '%s'\n", l);
+            LOG_TRACE("pvSave_AddPvSetList: adding '%s'\n", l);
         }
     }
 
@@ -407,7 +407,7 @@ static void tokenizeAndAdd(const char* recName, const char* fields, std::vector<
     for (const char* p = fields; *p; p++) {
         if (!isspace(*p)) {
             if (n > MAX_STRING_SIZE) {
-                LOG_ERR("%s: field too long: '%s'\n", __func__, buf);
+                LOG_ERR("pvSave_InitFromDb: field too long: '%s'\n", buf);
                 return;
             }
             buf[n++] = *p;
@@ -415,7 +415,7 @@ static void tokenizeAndAdd(const char* recName, const char* fields, std::vector<
         else if (n > 0) {
             buf[n] = 0;
             list.push_back(std::string(recName) + '.' + buf);
-            LOG_TRACE("%s: Adding '%s'\n", __func__, list[list.size()-1].c_str());
+            LOG_TRACE("pvSave_InitFromDb: Adding '%s'\n", list[list.size()-1].c_str());
             n = 0;
         }
     }
@@ -424,7 +424,7 @@ static void tokenizeAndAdd(const char* recName, const char* fields, std::vector<
     if (n > 0) {
         buf[n] = 0;
         list.push_back(std::string(recName) + '.' + buf);
-        LOG_TRACE("%s: Adding '%s'\n", __func__, list[list.size()-1].c_str());
+        LOG_TRACE("pvSave_InitFromDb: Adding '%s'\n", list[list.size()-1].c_str());
     }
 }
 
@@ -753,20 +753,17 @@ static void pvSave_SetLoggingLevelCallFunc(const iocshArgBuf* buf)
     
     if (!strcmp(buf[0].sval, "trace")) {
         logLevel = LL_Trace;
-    }
-    else if (!strcmp(buf[0].sval, "debug")) {
+    } else if (!strcmp(buf[0].sval, "trace2")) {
+        logLevel = LL_ExtraTrace;
+    } else if (!strcmp(buf[0].sval, "debug")) {
         logLevel = LL_Debug;
-    }
-    else if (!strcmp(buf[0].sval, "info")) {
+    } else if (!strcmp(buf[0].sval, "info")) {
         logLevel = LL_Info;
-    }
-    else if (!strcmp(buf[0].sval, "warn")) {
+    } else if (!strcmp(buf[0].sval, "warn")) {
         logLevel = LL_Warn;
-    }
-    else if (!strcmp(buf[0].sval, "err")) {
+    } else if (!strcmp(buf[0].sval, "err")) {
         logLevel = LL_Err;
-    }
-    else {
+    } else {
         printf("%s: level must be trace, debug, info, warn or err\n", funcName);
     }
 }

@@ -120,9 +120,7 @@ void DataSourceCA::put(const Channel &channel, const Data &data)
 {
     auto *pdb = static_cast<dbAddr *>(channel.contextData);
 
-    printf("put attempt for %s\n", channel.channelName.c_str());
-
-    /** Channel not connected or no data to restore */
+    /* Channel not connected or no data to restore */
     if (!pdb || data.is<void>()) {
         return;
     }
@@ -137,7 +135,7 @@ void DataSourceCA::put(const Channel &channel, const Data &data)
 
     dbAutoScanLock al(pdb->precord);
 
-    /** Special handling for string since we cannot directly memcpy std::string in there */
+    /* Special handling for string since we cannot directly memcpy std::string in there */
     if (pdb->dbr_field_type == DBR_STRING) {
         auto val = data.value<std::string>();
         if ((result = dbPutField(pdb, pdb->dbr_field_type, val.c_str(), val.size()))) {
@@ -160,7 +158,7 @@ void DataSourceCA::get(const Channel &channel, Data &data)
 
     dbAutoScanLock al(pdb->addr.precord);
 
-    /** Special handling for string fields */
+    /* Special handling for string fields */
     if (pdb->addr.dbr_field_type == DBR_STRING) {
         char buf[MAX_STRING_SIZE + 1];
         buf[0] = 0;

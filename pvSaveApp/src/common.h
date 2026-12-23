@@ -24,6 +24,7 @@ namespace pvsave
     
 enum ELoggingLevel
 {
+    LL_ExtraTrace = -3,
     LL_Trace = -2,
     LL_Debug = -1,
     LL_Info = 0,
@@ -69,6 +70,7 @@ extern ELoggingLevel logLevel;
             errlogPrintf(__VA_ARGS__); \
     } while (0)
 
+#define LOG_TRACE2(...) LOG_MSG(LL_ExtraTrace, __VA_ARGS__)
 #define LOG_TRACE(...) LOG_MSG(LL_Trace, __VA_ARGS__)
 #define LOG_WARN(...) LOG_MSG(LL_Warn, __VA_ARGS__)
 #define LOG_ERR(...) LOG_MSG(LL_Err, __VA_ARGS__)
