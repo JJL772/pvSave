@@ -19,6 +19,7 @@
 #include <string>
 #include <unordered_map>
 #include <vector>
+#include <atomic>
 
 #include "common.h"
 #include "pvsave/pvSave.h"
@@ -45,7 +46,7 @@ static int s_configuredThreadPriority = epicsThreadPriorityLow;
 static epicsThreadId s_threadId = 0;
 
 static epicsTimeStamp s_lastProcTime;
-static int s_lastStatus;
+static std::atomic_int s_lastStatus;
 
 ELoggingLevel pvsave::logLevel = ELoggingLevel::LL_Info;
 
@@ -119,11 +120,15 @@ public:
     }
 
     static lockedResource<
-        std::vector<SaveContext>
+        std::vector<SaveContext*>
     > saveContexts;
 
-    epicsTimeStamp lastProc_ = {0, 0};
-    int lastStatus_ = 0;
+    /**
+     * These fields are read by the status PVs, only atomic stores please!
+     */
+    std::atomic_uint64_t lastProc_;
+    std::atomic_uint32_t lastProcDur_;
+    std::atomic_int lastStatus_ = 0;
 
 protected:
     std::shared_ptr<MonitorSet> monitorSet_;
@@ -131,7 +136,7 @@ protected:
     bool pendingRestore_ = false;
 };
 
-lockedResource<std::vector<SaveContext>> SaveContext::saveContexts;
+lockedResource<std::vector<SaveContext*>> SaveContext::saveContexts;
 
 //-------------------------------------------------------------------------//
 // SaveContext Impl
@@ -151,6 +156,9 @@ void SaveContext::init()
 bool SaveContext::save()
 {
     lastStatus_ = 0;
+
+    epicsTimeStamp start;
+    epicsTimeGetCurrent(&start);
 
     std::vector<pvsave::Data> data;
     data.resize(channels_.size());
@@ -196,6 +204,15 @@ bool SaveContext::save()
             LOG_ERR("pvSave: io->endWrite: save failed\n");
         }
     }
+
+    epicsTimeStamp end;
+    epicsTimeGetCurrent(&end);
+
+    auto diff = epicsTimeDiffInSeconds(&end, &start) / 1e3;
+    if (diff >= double(UINT32_MAX))
+        lastProcDur_ = 0xFFFFFFFF;
+    else
+        lastProcDur_ = uint32_t(diff);
 
     return true;
 }
@@ -262,25 +279,38 @@ bool SaveContext::restore()
 
 epicsTimeStamp pvsave::lastProcTime(int ms)
 {
-    auto lr = SaveContext::saveContexts.access();
-
     if (ms < 0) {
         return s_lastProcTime;
-    } else if ((size_t)ms < lr->size()) {
-        return (*lr)[ms].lastProc_;
+    }
+
+    auto lr = SaveContext::saveContexts.access();
+    if ((size_t)ms < lr->size()) {
+        return decomposeAtomicTs((*lr)[ms]->lastProc_);
     } else {
         return {};
     }
 }
 
-int pvsave::lastStatus(int ms)
+
+uint32_t pvsave::lastProcDuration(int ms)
 {
     auto lr = SaveContext::saveContexts.access();
+    if ((size_t)ms < lr->size()) {
+        return (*lr)[ms]->lastProcDur_;
+    } else {
+        return 0;
+    }
+}
 
+int pvsave::lastStatus(int ms)
+{
     if (ms < 0) {
         return s_lastStatus;
-    } else if ((size_t)ms < lr->size()) {
-        return (*lr)[ms].lastStatus_;
+    }
+
+    auto lr = SaveContext::saveContexts.access();
+    if ((size_t)ms < lr->size()) {
+        return (*lr)[ms]->lastStatus_;
     } else {
         return 0;
     }
@@ -295,11 +325,11 @@ void pvsave::saveAllNow()
 
     s_lastStatus = 0;
     for (auto& context : *lr) {
-        if (!context.save()) {
+        if (!context->save()) {
             s_lastStatus = 1;
             LOG_ERR("Unable to save!\n");
         }
-        context.lastProc_ = now;
+        context->lastProc_ = makeAtomicTs(now);
     }
     lr.release();
 
@@ -439,7 +469,7 @@ static void pvSaveThreadProc(void* data)
 
     double sleepTime = 30.f;
     for (auto& context : *lr)
-        sleepTime = epicsMin(context.monitorSet()->period, sleepTime);
+        sleepTime = epicsMin(context->monitorSet()->period, sleepTime);
     lr.release();
 
     while (1) {
@@ -454,18 +484,19 @@ static void pvSaveThreadProc(void* data)
         s_lastStatus = 0;
         for (auto& context : *lr) {
             double diff;
-            if ((diff = epicsTimeDiffInSeconds(&now, &context.lastProc_)) < context.monitorSet()->period) {
+            epicsTimeStamp lastTs = decomposeAtomicTs(context->lastProc_);
+            if ((diff = epicsTimeDiffInSeconds(&now, &lastTs)) < context->monitorSet()->period) {
                 // Compute how long we should sleep for next iteration. This isn't going to be perfect though
                 sleepTime = epicsMin(diff, sleepTime);
                 continue;
             }
 
-            if (!context.save()) {
+            if (!context->save()) {
                 LOG_ERR("pvSave: save failed\n");
                 s_lastStatus = 1;
             }
-            context.lastProc_ = now;
-            sleepTime = epicsMin(sleepTime, context.monitorSet()->period);
+            context->lastProc_ = makeAtomicTs(now);
+            sleepTime = epicsMin(sleepTime, context->monitorSet()->period);
         }
 
         lr.release();
@@ -482,31 +513,31 @@ void pvsInitHook(initHookState state)
     // Create the contexts and init everything else
     if (state == initHookAtIocBuild) {
         for (auto& ms : monitorSets) {
-            list->emplace_back(ms.second);
+            list->push_back(new SaveContext(ms.second));
         }
     }
     // Kick off discovery of PVs
     else if (state == initHookAfterInitDevSup) {
         LOG_INFO("pvSave: Discovering PVs\n");
         for (auto& context : *list)
-            context.init();
+            context->init();
 
         // Pass 0 restore
         for (auto& context : *list) {
-            if (context.monitorSet()->stage == state)
-                context.restore();
+            if (context->monitorSet()->stage == state)
+                context->restore();
         }
     } else if (state == initHookAfterInitDatabase) {
         // Pass 1 restore
         for (auto& context : *list) {
-            if (context.monitorSet()->stage == state)
-                context.restore();
+            if (context->monitorSet()->stage == state)
+                context->restore();
         }
     } else if (state == initHookAfterIocRunning) {
         // Pass 2 restore
         for (auto& context : *list) {
-            if (context.monitorSet()->stage == state)
-                context.restore();
+            if (context->monitorSet()->stage == state)
+                context->restore();
         }
         list.release(); //
 

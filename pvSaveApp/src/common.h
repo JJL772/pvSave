@@ -17,6 +17,7 @@
 #pragma once
 
 #include <dbAccess.h>
+#include <stdint.h>
 #include <errlog.h>
 
 namespace pvsave
@@ -47,6 +48,12 @@ IOSCANPVT* statusIoScan();
  * if -1, returns last proc time for any monitor set
  */
 epicsTimeStamp lastProcTime(int ms = -1);
+
+/**
+ * Returns the last processing duration for the monitor set.
+ * Returns 0 on error.
+ */
+uint32_t lastProcDuration(int ms);
 
 /**
  * Returns the last status for the specified monitor set
@@ -164,3 +171,14 @@ private:
     T r_;
     epicsMutex mutex_;
 };
+
+inline uint64_t makeAtomicTs(const epicsTimeStamp& ts) {
+    return uint64_t(ts.secPastEpoch) << 32 | ts.nsec;
+}
+
+inline epicsTimeStamp decomposeAtomicTs(uint64_t t) {
+    return {
+        .secPastEpoch = uint32_t(t >> 32),
+        .nsec = uint32_t(t & 0xFFFFFFFF),
+    };
+}

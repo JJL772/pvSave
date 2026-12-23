@@ -64,6 +64,7 @@ struct SaveStatusDpvt {
     enum {
         Status,
         LastSaved,
+        SavePerf,
     } type;
     epicsInt32 monitorSet = -1;
 };
@@ -95,26 +96,39 @@ static long saveStatus_init_record(dbCommon* prec)
     pr->dpvt = dpvt;
 
     auto* instio = pr->inp.value.instio.string;
+    size_t nl = 0;
+
     if (!epicsStrnCaseCmp(instio, "status", 6)) {
-        // Try to extract a number representing the monitorset/context to monitor
-        if (*(instio+6)) {
-            if (epicsParseInt32(instio+6, &dpvt->monitorSet, 10, nullptr) != 0) {
+        dpvt->type = SaveStatusDpvt::Status;
+        nl = 6;
+    } else if (!epicsStrCaseCmp(instio, "lastSaved")) {
+        dpvt->type = SaveStatusDpvt::LastSaved;
+    } else if (!epicsStrnCaseCmp(instio, "savePerf", 8)) {
+        dpvt->type = SaveStatusDpvt::SavePerf;
+        nl = 8;
+    } else {
+        LOG_ERR("%s: Invalid INST_IO parameter '%s'\n", funcName, instio);
+        delete dpvt;
+        pr->dpvt = nullptr;
+        return -1;
+    }
+
+    // Try to extract a number representing the monitorset/context to monitor, for the DPVT
+    // types that need it.
+    switch (dpvt->type) {
+    case SaveStatusDpvt::SavePerf:
+    case SaveStatusDpvt::Status:
+        if (instio[nl]) {
+            if (epicsParseInt32(instio+nl, &dpvt->monitorSet, 10, nullptr) != 0) {
                 LOG_ERR("%s: unable to parse instio string '%s'\n", funcName, instio);
                 pr->dpvt = nullptr;
                 delete dpvt;
                 return -1;
             }
         }
-        dpvt->type = SaveStatusDpvt::Status;
-    }
-    else if (!epicsStrCaseCmp(instio, "lastSaved")) {
-        dpvt->type = SaveStatusDpvt::LastSaved;
-    }
-    else {
-        LOG_ERR("%s: Invalid INST_IO parameter '%s'\n", funcName, instio);
-        delete dpvt;
-        pr->dpvt = nullptr;
-        return -1;
+        break;
+    default:
+        break;
     }
 
     return 0;
@@ -133,6 +147,10 @@ static long saveStatus_read(longinRecord* prec)
 
     switch (dpvt->type) {
     case SaveStatusDpvt::Status:
+        pr->val = lastStatus(dpvt->monitorSet);
+        break;
+    case SaveStatusDpvt::SavePerf:
+        pr->val = lastProcDuration(dpvt->monitorSet);
         break;
     case SaveStatusDpvt::LastSaved:
         pr->val = lastProcTime(dpvt->monitorSet).secPastEpoch;
@@ -188,8 +206,7 @@ static long saveControl_init_record(dbCommon* prec)
 
     if (!epicsStrCaseCmp(instio, "saveAll")) {
         dpvt->type = SaveControlDpvt::SaveAll;
-    }
-    else {
+    } else {
         LOG_ERR("%s: Invalid INST_IO parameter '%s'\n", funcName, instio);
         delete dpvt;
         pr->dpvt = nullptr;

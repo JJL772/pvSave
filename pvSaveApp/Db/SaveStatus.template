@@ -1,0 +1,30 @@
+# Last status $(N)
+record(mbbi, "$(P)PVS_$(N)_Status") {
+    field(DESC, "Global status")
+    field(DTYP, "pvSaveStatusMbbi")
+    field(INP, "@saveStatus$(N)")
+    field(SCAN, "I/O Intr")
+    field(ZRVL, "0")
+    field(ZRST, "Ok")
+    field(ONVL, "1")
+    field(ONST, "Error")
+
+    field(ONSV, "MAJOR")
+    field(ZRSV, "NO_ALARM")
+}
+
+# Last save time $(N)
+record(stringin, "$(P)PVS_$(N)_LastSave") {
+    field(DESC, "Last saved at")
+    field(DTYP, "pvSaveStatusStr")
+    field(INP, "@lastSaved$(N)")
+    field(SCAN, "I/O Intr")
+}
+
+# Last save duration $(N)
+record(longin, "$(P)PVS_$(N)_LastDur") {
+    field(DESC, "Last save duration (perf monitor)")
+    field(DTYP, "pvSaveStatus")
+    field(INP, "@savePerf$(N)")
+    field(SCAN, "I/O Intr")
+}

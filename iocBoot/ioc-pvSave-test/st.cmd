@@ -34,6 +34,7 @@ pvSave_SetLogLevel trace
 
 # Load pvSave status records
 dbLoadRecords("db/SaveStatus.db","P=myioc:")
+dbLoadRecords("db/SaveStatusControl.db","P=myioc:")
 
 # Create a new PV set to monitor for changes every 10 seconds
 pvSave_CreatePvSet("test1", 10.0)
