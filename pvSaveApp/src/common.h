@@ -98,3 +98,69 @@ public:
             dbScanUnlock(pdb_);
     }
 };
+
+/**
+ * \brief Wraps a guarded resource to enforce locked accesses.
+ */
+template<typename T>
+class lockedResource final {
+public:
+    template<typename...A>
+    lockedResource(A&&...args) :
+        r_(args...)
+    {
+    }
+
+    ~lockedResource() = default;
+
+    struct resource final {
+        resource() = delete;
+
+        resource(T& r, epicsMutex& mutex) :
+            r_(r),
+            mutex_(&mutex)
+        {
+            mutex_->lock();
+        }
+
+        resource(const resource& r) = delete;
+
+        resource(resource&& r) {
+            r_ = r.r_;
+            mutex_ = r.mutex_;
+            r.mutex_ = nullptr; /* avoid double unlock */
+        }
+
+        ~resource() {
+            if (mutex_)
+                mutex_->unlock();
+        }
+
+        /* Release the lock on the resource (makes dtor a no-op) */
+        void release() {
+            if (mutex_)
+                mutex_->unlock();
+            mutex_ = nullptr;
+        }
+
+        inline T* operator->() { return &r_; }
+        inline const T* operator->() const { return &r_; }
+
+        inline T& operator*() { return r_; }
+        inline const T& operator*() const { return r_; }
+    private:
+        T& r_;
+        epicsMutex* mutex_;
+    };
+
+    /**
+     * \brief Access resource via safe RAII wrapper.
+     */
+    resource access() {
+        return resource(r_, mutex_);
+    }
+
+private:
+    T r_;
+    epicsMutex mutex_;
+};

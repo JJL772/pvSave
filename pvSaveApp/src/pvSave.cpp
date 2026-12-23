@@ -66,15 +66,6 @@ pvsave::DataSource* pvsave::dataSource()
 }
 
 /**
- * Guard mutex for the context list
- */
-epicsMutex& contextGuard()
-{
-    static epicsMutex mutex;
-    return mutex;
-}
-
-/**
  * \brief Describes a set of PVs to be monitored and saved at a specific rate
  * A monitor set may have multiple IO backends associated with it
  */
@@ -127,7 +118,9 @@ public:
         return monitorSet_;
     }
 
-    static std::vector<SaveContext> saveContexts;
+    static lockedResource<
+        std::vector<SaveContext>
+    > saveContexts;
 
     epicsTimeStamp lastProc_ = {0, 0};
     int lastStatus_ = 0;
@@ -138,7 +131,7 @@ protected:
     bool pendingRestore_ = false;
 };
 
-std::vector<SaveContext> SaveContext::saveContexts;
+lockedResource<std::vector<SaveContext>> SaveContext::saveContexts;
 
 //-------------------------------------------------------------------------//
 // SaveContext Impl
@@ -269,10 +262,12 @@ bool SaveContext::restore()
 
 epicsTimeStamp pvsave::lastProcTime(int ms)
 {
+    auto lr = SaveContext::saveContexts.access();
+
     if (ms < 0) {
         return s_lastProcTime;
-    } else if ((size_t)ms < SaveContext::saveContexts.size()) {
-        return SaveContext::saveContexts[ms].lastProc_;
+    } else if ((size_t)ms < lr->size()) {
+        return (*lr)[ms].lastProc_;
     } else {
         return {};
     }
@@ -280,10 +275,12 @@ epicsTimeStamp pvsave::lastProcTime(int ms)
 
 int pvsave::lastStatus(int ms)
 {
+    auto lr = SaveContext::saveContexts.access();
+
     if (ms < 0) {
         return s_lastStatus;
-    } else if ((size_t)ms < SaveContext::saveContexts.size()) {
-        return SaveContext::saveContexts[ms].lastStatus_;
+    } else if ((size_t)ms < lr->size()) {
+        return (*lr)[ms].lastStatus_;
     } else {
         return 0;
     }
@@ -291,19 +288,20 @@ int pvsave::lastStatus(int ms)
 
 void pvsave::saveAllNow()
 {
-    epicsGuard<epicsMutex> guard(contextGuard());
+    auto lr = SaveContext::saveContexts.access();
 
     epicsTimeStamp now;
     epicsTimeGetCurrent(&now);
 
     s_lastStatus = 0;
-    for (auto& context : SaveContext::saveContexts) {
+    for (auto& context : *lr) {
         if (!context.save()) {
             s_lastStatus = 1;
             LOG_ERR("Unable to save!\n");
         }
         context.lastProc_ = now;
     }
+    lr.release();
 
     // Kick off I/O scan for status records
     scanIoRequest(*statusIoScan());
@@ -437,20 +435,24 @@ static void pvSaveThreadProc(void* data)
     epicsTimeStamp startTime;
     epicsTimeGetCurrent(&startTime);
 
+    auto lr = SaveContext::saveContexts.access();
+
     double sleepTime = 30.f;
-    for (auto& context : SaveContext::saveContexts)
+    for (auto& context : *lr)
         sleepTime = epicsMin(context.monitorSet()->period, sleepTime);
+    lr.release();
 
     while (1) {
         epicsThreadSleep(sleepTime);
         sleepTime = 30.f;
 
+        auto lr = SaveContext::saveContexts.access();
+
         epicsTimeStamp now;
         epicsTimeGetCurrent(&now);
 
-        epicsGuard<epicsMutex> guard(contextGuard());
         s_lastStatus = 0;
-        for (auto& context : SaveContext::saveContexts) {
+        for (auto& context : *lr) {
             double diff;
             if ((diff = epicsTimeDiffInSeconds(&now, &context.lastProc_)) < context.monitorSet()->period) {
                 // Compute how long we should sleep for next iteration. This isn't going to be perfect though
@@ -466,6 +468,8 @@ static void pvSaveThreadProc(void* data)
             sleepTime = epicsMin(sleepTime, context.monitorSet()->period);
         }
 
+        lr.release();
+
         // Kick off I/O scan for status records
         scanIoRequest(*statusIoScan());
     }
@@ -473,35 +477,38 @@ static void pvSaveThreadProc(void* data)
 
 void pvsInitHook(initHookState state)
 {
+    auto list = SaveContext::saveContexts.access();
+
     // Create the contexts and init everything else
     if (state == initHookAtIocBuild) {
         for (auto& ms : monitorSets) {
-            SaveContext::saveContexts.emplace_back(ms.second);
+            list->emplace_back(ms.second);
         }
     }
     // Kick off discovery of PVs
     else if (state == initHookAfterInitDevSup) {
         LOG_INFO("pvSave: Discovering PVs\n");
-        for (auto& context : SaveContext::saveContexts)
+        for (auto& context : *list)
             context.init();
 
         // Pass 0 restore
-        for (auto& context : SaveContext::saveContexts) {
+        for (auto& context : *list) {
             if (context.monitorSet()->stage == state)
                 context.restore();
         }
     } else if (state == initHookAfterInitDatabase) {
         // Pass 1 restore
-        for (auto& context : SaveContext::saveContexts) {
+        for (auto& context : *list) {
             if (context.monitorSet()->stage == state)
                 context.restore();
         }
     } else if (state == initHookAfterIocRunning) {
         // Pass 2 restore
-        for (auto& context : SaveContext::saveContexts) {
+        for (auto& context : *list) {
             if (context.monitorSet()->stage == state)
                 context.restore();
         }
+        list.release(); //
 
         epicsThreadOpts opts;
         opts.joinable = false;
