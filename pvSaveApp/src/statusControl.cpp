@@ -65,6 +65,7 @@ struct SaveStatusDpvt {
         Status,
         LastSaved,
         SavePerf,
+        ThreadPrio,
     } type;
     epicsInt32 monitorSet = -1;
 };
@@ -106,6 +107,8 @@ static long saveStatus_init_record(dbCommon* prec)
     } else if (!epicsStrnCaseCmp(instio, "savePerf", 8)) {
         dpvt->type = SaveStatusDpvt::SavePerf;
         nl = 8;
+    } else if (!epicsStrCaseCmp(instio, "threadPrio")) {
+        dpvt->type = SaveStatusDpvt::ThreadPrio;
     } else {
         LOG_ERR("%s: Invalid INST_IO parameter '%s'\n", funcName, instio);
         delete dpvt;
@@ -136,7 +139,18 @@ static long saveStatus_init_record(dbCommon* prec)
 
 static long saveStatus_get_ioint_info(int cmd, struct dbCommon* precord, IOSCANPVT* ppvt)
 {
-    *ppvt = *statusIoScan();
+    auto* pr = reinterpret_cast<longinRecord*>(precord);
+    auto* dpvt = static_cast<SaveStatusDpvt*>(pr->dpvt);
+
+    switch (dpvt->type) {
+    case SaveStatusDpvt::LastSaved:
+    case SaveStatusDpvt::SavePerf:
+    case SaveStatusDpvt::Status:
+        *ppvt = *statusIoScan();
+        break;
+    default:
+        break; // The rest don't need to be updated ever.
+    }
     return 0;
 }
 
@@ -154,6 +168,9 @@ static long saveStatus_read(longinRecord* prec)
         break;
     case SaveStatusDpvt::LastSaved:
         pr->val = lastProcTime(dpvt->monitorSet).secPastEpoch;
+        break;
+    case SaveStatusDpvt::ThreadPrio:
+        pr->val = configuredThreadPriority;
         break;
     default:
         assert(0);
@@ -293,8 +310,7 @@ static long saveStatusMbbi_init_record(dbCommon* prec)
             }
         }
         dpvt->type = SaveStatusMbbiDpvt::Status;
-    }
-    else {
+    } else {
         LOG_ERR("%s: Invalid INST_IO parameter '%s'\n", funcName, instio);
         delete dpvt;
         pr->dpvt = nullptr;

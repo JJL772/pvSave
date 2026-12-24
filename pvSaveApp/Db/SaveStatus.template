@@ -1,6 +1,6 @@
 # Last status $(N)
 record(mbbi, "$(P)PVS_$(N)_Status") {
-    field(DESC, "Global status")
+    field(DESC, "Monitor Set $(N) status")
     field(DTYP, "pvSaveStatusMbbi")
     field(INP, "@saveStatus$(N)")
     field(SCAN, "I/O Intr")

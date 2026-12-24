@@ -66,6 +66,11 @@ int lastStatus(int ms = -1);
  */
 extern ELoggingLevel logLevel;
 
+/**
+ * Current save thread priority (unchanged after iocInit)
+ */
+extern int configuredThreadPriority;
+
 } // namespace pvsave
 
 /**

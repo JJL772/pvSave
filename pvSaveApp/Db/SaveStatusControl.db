@@ -28,3 +28,11 @@ record(longout, "$(P)PVS_SaveAll"){
     field(DTYP, "pvSaveControl")
     field(OUT, "@saveAll")
 }
+
+# Save thread priority
+record(longin, "$(P)PVS_ThreadPrio") {
+    field(DESC, "pvSave EPICS thread priority")
+    field(DTYP, "pvSaveStatus")
+    field(INP, "@threadPrio")
+    field(PINI, "YES")
+}

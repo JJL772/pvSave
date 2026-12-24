@@ -41,8 +41,9 @@
 using namespace pvsave;
 
 constexpr int MAX_LINE_LENGTH = 1024;
+constexpr int DEFAULT_THREAD_PRIO = epicsThreadPriorityLow;
 
-static int s_configuredThreadPriority = epicsThreadPriorityLow;
+int pvsave::configuredThreadPriority = DEFAULT_THREAD_PRIO;
 static epicsThreadId s_threadId = 0;
 
 static epicsTimeStamp s_lastProcTime;
@@ -290,7 +291,6 @@ epicsTimeStamp pvsave::lastProcTime(int ms)
         return {};
     }
 }
-
 
 uint32_t pvsave::lastProcDuration(int ms)
 {
@@ -543,7 +543,7 @@ void pvsInitHook(initHookState state)
 
         epicsThreadOpts opts;
         opts.joinable = false;
-        opts.priority = s_configuredThreadPriority;
+        opts.priority = configuredThreadPriority;
         opts.stackSize = epicsThreadStackMedium;
         epicsThreadCreateOpt("pvSave", pvSaveThreadProc, nullptr, &opts);
     }
@@ -696,7 +696,8 @@ static void pvSave_SetPvSetRestoreStageCallFunc(const iocshArgBuf* buf)
         } else if (!epicsStrCaseCmp(stage, "AfterIocRunning")) {
             mset->stage = initHookAfterIocRunning;
         } else {
-            printf("%s: invalid stage '%s': 'AfterInitDevSup' (0), 'AfterInitDatabase' (1), 'AfterIocRunning' (2) allowed\n", funcName, stage);
+            printf("%s: invalid stage '%s': 'AfterInitDevSup' (0), 'AfterInitDatabase' (1),"
+                   "'AfterIocRunning' (2) allowed\n", funcName, stage);
             iocshSetError(-1);
         }
     }
@@ -758,17 +759,20 @@ static void pvSave_SetThreadPriorityCallFunc(const iocshArgBuf* buf)
     }
 
     if (!strcmp(prio, "low")) {
-        s_configuredThreadPriority = epicsThreadPriorityLow;
+        configuredThreadPriority = epicsThreadPriorityLow;
     } else if (!strncmp(prio, "med", 3)) {
-        s_configuredThreadPriority = epicsThreadPriorityMedium;
+        configuredThreadPriority = epicsThreadPriorityMedium;
     } else if (!strcmp(prio, "high")) {
-        s_configuredThreadPriority = epicsThreadPriorityHigh;
+        configuredThreadPriority = epicsThreadPriorityHigh;
     } else if (!strcmp(prio, "max")) {
-        s_configuredThreadPriority = epicsThreadPriorityMax;
+        configuredThreadPriority = epicsThreadPriorityMax;
     } else if (!strcmp(prio, "min")) {
-        s_configuredThreadPriority = epicsThreadPriorityMin;
+        configuredThreadPriority = epicsThreadPriorityMin;
+    } else if (!strcmp(prio, "default")) {
+        configuredThreadPriority = DEFAULT_THREAD_PRIO;
     } else {
-        printf("%s: Unknown thread priority '%s': must be low, med, high, max or min\n", funcName, prio);
+        printf("%s: Unknown thread priority '%s': must be low, med, high, max, min or default\n",
+               funcName, prio);
         iocshSetError(-1);
         return;
     }
