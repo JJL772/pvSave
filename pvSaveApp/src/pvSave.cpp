@@ -706,7 +706,16 @@ static void pvSave_SetPvSetRestoreStageCallFunc(const iocshArgBuf* buf)
 static void pvSave_ListPvSetsCallFunc(const iocshArgBuf* buf)
 {
     for (auto& pair : monitorSets) {
+        auto* context = pair.second->context;
+
+        char timeStr[128];
+        auto ts = decomposeAtomicTs(context->lastProc_);
+        epicsTimeToStrftime(timeStr, sizeof(timeStr), "%c", &ts);
+
         printf("%s: %lu PVs\n", pair.first.c_str(), pair.second->pvList.size());
+        printf("  Last Saved: %s\n", timeStr);
+        printf("  Last Status: %d\n", context->lastStatus_.load());
+        printf("  Last Save Duration: %d ms\n", context->lastProcDur_.load());
         printf("  IO ports:\n");
         for (size_t i = 0; i < pair.second->io.size(); ++i) {
             printf("   %zu:\n", i);
