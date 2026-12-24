@@ -1,6 +1,13 @@
 #!/usr/bin/env bash
 
-cd "$(dirname "${BASH_SOURCE[0]}")/iocBoot/ioc-pvSave-test"
+if [ -z "$1" ]; then
+    echo "USAGE: $0 [ioc-pvSave-perftest ioc-pvSave-test]"
+    exit 1
+fi
+
+IOC="$1"
+
+cd "$(dirname "${BASH_SOURCE[0]}")/iocBoot/${IOC}"
 
 if [ -z "$DEBUGGER" ]; then
 	./st.cmd

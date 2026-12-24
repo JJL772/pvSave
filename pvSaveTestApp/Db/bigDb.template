@@ -1,0 +1,87 @@
+record(ai, "$(P):$(N):VIN") {
+    field(DESC, "<default>")
+    field(VAL, "-1")
+
+    info(autosaveFields, "DESC VAL PREC EGU VAL HIGH HIHI LOW LOLO HSV HHSV LSV LLSV")
+}
+
+record(ao, "$(P):$(N):VOUT") {
+    field(DESC, "<default>")
+    field(PREC, "0")
+    field(EGU,  "V")
+    field(DRVL, "-10")
+    field(DRVH, "+10")
+    field(VAL,  "-1")
+
+    info(autosaveFields, "DESC VAL PREC EGU DRVL DRVH VAL HIGH HIHI LOW LOLO HSV HHSV LSV LLSV")
+}
+
+record(mbbi, "$(P):$(N):VIN:MODE") {
+    field(DESC, "<default>")
+    field(ZRST, "zero_string")        field(ZRVL, "-1")
+    field(ONST, "one_string")         field(ONVL, "-1")
+    field(TWST, "two_string")         field(TWVL, "-1")
+    field(THST, "three_string")       field(THVL, "-1")
+    field(FRST, "four_string")        field(FRVL, "-1")
+    field(FVST, "five_string")        field(FVVL, "-1")
+    field(SXST, "six_string")         field(SXVL, "-1")
+    field(SVST, "seven_string")       field(SVVL, "-1")
+    field(EIST, "height_string")      field(EIVL, "-1")
+    field(NIST, "nine_string")        field(NIVL, "-1")
+    field(TEST, "ten_string")         field(TEVL, "-1")
+    field(ELST, "eleven_string")      field(ELVL, "-1")
+    field(TVST, "twelve_string")      field(TVVL, "-1")
+    field(TTST, "thirteen_string")    field(TTVL, "-1")
+    field(FTST, "fourteen_string")    field(FTVL, "-1")
+    field(FFST, "fifteen_string")     field(FFVL, "-1")
+
+    info(autosaveFields, "DESC VAL ZRST ZRVL ONST TWST THST FRST FVST SXST SVST EIST NIST TEST ELST TVST TTST FTST FFST ZRVL ONVL TWVL THVL FRVL FVVL SXVL SVVL EIVL NIVL TEVL ELVL TVVL TTVL FTVL FFVL")
+}
+
+record(mbbo, "$(P):$(N):VOUT:MODE") {
+    field(DESC, "<default>")
+    field(ZRST, "zero_string")        field(ZRVL, "-1")
+    field(ONST, "one_string")         field(ONVL, "-1")
+    field(TWST, "two_string")         field(TWVL, "-1")
+    field(THST, "three_string")       field(THVL, "-1")
+    field(FRST, "four_string")        field(FRVL, "-1")
+    field(FVST, "five_string")        field(FVVL, "-1")
+    field(SXST, "six_string")         field(SXVL, "-1")
+    field(SVST, "seven_string")       field(SVVL, "-1")
+    field(EIST, "height_string")      field(EIVL, "-1")
+    field(NIST, "nine_string")        field(NIVL, "-1")
+    field(TEST, "ten_string")         field(TEVL, "-1")
+    field(ELST, "eleven_string")      field(ELVL, "-1")
+    field(TVST, "twelve_string")      field(TVVL, "-1")
+    field(TTST, "thirteen_string")    field(TTVL, "-1")
+    field(FTST, "fourteen_string")    field(FTVL, "-1")
+    field(FFST, "fifteen_string")     field(FFVL, "-1")
+
+    info(autosaveFields, "DESC VAL ZRST ZRVL ONST TWST THST FRST FVST SXST SVST EIST NIST TEST ELST TVST TTST FTST FFST ZRVL ONVL TWVL THVL FRVL FVVL SXVL SVVL EIVL NIVL TEVL ELVL TVVL TTVL FTVL FFVL")
+}
+
+record(longin, "$(P):$(N):VIN:SAMPL") {
+    field(DESC, "<default>")
+    field(EGU,  "Samples")
+
+    info(autosaveFields, "DESC VAL EGU HSV HHSV LSV LLSV HIGH HIHI LOW LOLO")
+}
+
+record(longout, "$(P):$(N):VOUT:SAMPL") {
+    field(DESC, "<default>")
+    field(EGU,  "Samples")
+
+    info(autosaveFields, "DESC VAL EGU HSV HHSV LSV LLSV HIGH HIHI LOW LOLO")
+}
+
+record(stringin, "$(P):$(N):VIN:NAME") {
+    field(DESC, "<default>")
+
+    info(autosaveFields, "DESC VAL")
+}
+
+record(stringout, "$(P):$(N):VOUT:NAME") {
+    field(DESC, "<default>")
+
+    info(autosaveFields, "DESC VAL")
+}

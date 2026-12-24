@@ -9,6 +9,7 @@ include $(TOP)/configure/CONFIG
 #DB += xxx.db
 
 DB += pvSaveTest.db
+DB += bigDb.db
 
 #----------------------------------------------------
 # If <anyname>.db template is not named <anyname>*.template add
