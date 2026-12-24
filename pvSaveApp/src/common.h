@@ -133,9 +133,9 @@ public:
         resource(const resource& r) = delete;
 
         resource(resource&& r) {
+            r.mutex_->lock(); // We'll recrusively release this, too.
             r_ = r.r_;
             mutex_ = r.mutex_;
-            r.mutex_ = nullptr; /* avoid double unlock */
         }
 
         ~resource() {
