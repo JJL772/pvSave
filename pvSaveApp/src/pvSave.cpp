@@ -209,7 +209,7 @@ bool SaveContext::save()
     epicsTimeStamp end;
     epicsTimeGetCurrent(&end);
 
-    auto diff = epicsTimeDiffInSeconds(&end, &start) / 1e3;
+    auto diff = epicsTimeDiffInSeconds(&end, &start) * 1e3;
     if (diff >= double(UINT32_MAX))
         lastProcDur_ = 0xFFFFFFFF;
     else
@@ -439,8 +439,7 @@ static void tokenizeAndAdd(const char* recName, const char* fields, std::vector<
                 return;
             }
             buf[n++] = *p;
-        }
-        else if (n > 0) {
+        } else if (n > 0) {
             buf[n] = 0;
             list.push_back(std::string(recName) + '.' + buf);
             LOG_TRACE("pvSave_InitFromDb: Adding '%s'\n", list[list.size()-1].c_str());
