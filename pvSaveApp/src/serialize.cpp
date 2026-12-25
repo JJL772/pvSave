@@ -171,23 +171,23 @@ dbfType pvsave::dbTypeFromString(const char* str) {
 
 static constexpr const char* TYPECODE_TO_STR[] =
 {
-	"void",     /*VOID = 0,*/
-	"int8_t",   /*INT8,*/
-    "uint8_t",  /*UINT8,*/
-    "int16_t",  /*INT16,*/
-    "uint16_t", /*UINT16,*/
-	"int32_t",  /*INT32,*/
-    "uint32_t", /*UINT32,*/
-    "int64_t",  /*INT64,*/
-    "uint64_t", /*UINT64,*/
-	"string",   /*STRING,*/
-    "float32",  /*FLOAT,*/
-    "float64",  /*DOUBLE,*/
-    "",         /*POINTER,*/
-    "",         /*REFERENCE,*/
-    "",         /*CHAR,*/
-    "",         /*CSTRING,*/
-	"",         /*OTHER,*/
+    "void",  /*VOID = 0,*/
+    "i8",    /*INT8,*/
+    "u8",    /*UINT8,*/
+    "i16",   /*INT16,*/
+    "u16",   /*UINT16,*/
+    "i32",   /*INT32,*/
+    "u32",   /*UINT32,*/
+    "i64",   /*INT64,*/
+    "u64",   /*UINT64,*/
+    "str",   /*STRING,*/
+    "f32",   /*FLOAT,*/
+    "f64",   /*DOUBLE,*/
+    "",      /*POINTER,*/
+    "",      /*REFERENCE,*/
+    "",      /*CHAR,*/
+    "",      /*CSTRING,*/
+    "",      /*OTHER,*/
 };
 
 const char* pvsave::typeCodeString(ETypeCode code) {
@@ -196,23 +196,23 @@ const char* pvsave::typeCodeString(ETypeCode code) {
 
 static constexpr struct { const char* ps; pvsave::ETypeCode c; } STR_TO_TYPECODE[] =
 {
-	{ "void",     pvsave::ETypeCode::VOID },
-	{ "int8_t",   pvsave::ETypeCode::INT8 },
-    { "uint8_t",  pvsave::ETypeCode::UINT8 },
-    { "int16_t",  pvsave::ETypeCode::INT16 },
-    { "uint16_t", pvsave::ETypeCode::UINT16 },
-	{ "int32_t",  pvsave::ETypeCode::INT32 },
-    { "uint32_t", pvsave::ETypeCode::UINT32 },
-    { "int64_t",  pvsave::ETypeCode::INT64 },
-    { "uint64_t", pvsave::ETypeCode::UINT64 },
-	{ "string",   pvsave::ETypeCode::STRING },
-    { "float32",  pvsave::ETypeCode::FLOAT },
-    { "float64",  pvsave::ETypeCode::DOUBLE },
+    { "void", pvsave::ETypeCode::VOID },
+    { "i8",   pvsave::ETypeCode::INT8 },
+    { "u8",   pvsave::ETypeCode::UINT8 },
+    { "i16",  pvsave::ETypeCode::INT16 },
+    { "u16",  pvsave::ETypeCode::UINT16 },
+    { "i32",  pvsave::ETypeCode::INT32 },
+    { "u32",  pvsave::ETypeCode::UINT32 },
+    { "i64",  pvsave::ETypeCode::INT64 },
+    { "u64",  pvsave::ETypeCode::UINT64 },
+    { "str",  pvsave::ETypeCode::STRING },
+    { "f32",  pvsave::ETypeCode::FLOAT },
+    { "f64",  pvsave::ETypeCode::DOUBLE },
     //{ "", /*POINTER,*/ },
     //{ "", /*REFERENCE,*/ },
     //{ "", /*CHAR,*/ },
     //{ "", /*CSTRING,*/ },
-	//{ "", /*OTHER,*/ },
+    //{ "", /*OTHER,*/ },
 };
 
 std::pair<bool, pvsave::ETypeCode> pvsave::typeCodeFromString(const char* str) {
