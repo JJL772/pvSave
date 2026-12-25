@@ -28,7 +28,7 @@ namespace pvsave
 /**
  * Implements a data source for interacting with EPICS V3 DB
  */
-class DataSourceCA : public DataSource
+class DataSourceDb : public DataSource
 {
 public:
     bool init() override;
@@ -44,7 +44,7 @@ private:
     std::vector<ContextData> addrs_;
 };
 
-bool DataSourceCA::init() { return true; }
+bool DataSourceDb::init() { return true; }
 
 Data dataFromDbfType(short type)
 {
@@ -98,7 +98,7 @@ Data dataFromDbfType(short type)
     }
 }
 
-void DataSourceCA::connect(const std::vector<std::string> &pvList, std::vector<Channel> &outChannels)
+void DataSourceDb::connect(const std::vector<std::string> &pvList, std::vector<Channel> &outChannels)
 {
     addrs_.resize(pvList.size());
     for (size_t i = 0; i < pvList.size(); ++i) {
@@ -116,7 +116,7 @@ void DataSourceCA::connect(const std::vector<std::string> &pvList, std::vector<C
         outChannels.size(), pvList.size(), 100.f * float(outChannels.size()) / pvList.size());
 }
 
-void DataSourceCA::put(const Channel &channel, const Data &data)
+void DataSourceDb::put(const Channel &channel, const Data &data)
 {
     auto *pdb = static_cast<dbAddr *>(channel.contextData);
 
@@ -139,17 +139,17 @@ void DataSourceCA::put(const Channel &channel, const Data &data)
     if (pdb->dbr_field_type == DBR_STRING) {
         auto val = data.value<std::string>();
         if ((result = dbPutField(pdb, pdb->dbr_field_type, val.c_str(), val.size()))) {
-            printf("DataSourceCA::put: dbPutField() failed: %ld\n", result);
+            printf("DataSourceDb::put: dbPutField() failed: %ld\n", result);
         }
     } else {
         if ((result = dbPutField(pdb, pdb->dbr_field_type, data.data(), 1)) != 0) {
-            printf("DataSourceCA::put: dbPutField() failed: %ld\n", result);
+            printf("DataSourceDb::put: dbPutField() failed: %ld\n", result);
             return;
         }
     }
 }
 
-void DataSourceCA::get(const Channel &channel, Data &data)
+void DataSourceDb::get(const Channel &channel, Data &data)
 {
     auto *pdb = static_cast<ContextData *>(channel.contextData);
     data = dataFromDbfType(pdb->addr.dbr_field_type);
@@ -165,19 +165,19 @@ void DataSourceCA::get(const Channel &channel, Data &data)
 
         long req = sizeof(buf);
         if ((result = dbGetField(&pdb->addr, pdb->addr.dbr_field_type, buf, nullptr, &req, nullptr)) != 0) {
-            printf("DataSourceCA::get: dbGet() failed: %li\n", result);
+            printf("DataSourceDb::get: dbGet() failed: %li\n", result);
             return;
         }
 
         *data.get<std::string>() = buf;
     } else {
         if ((result = dbGetField(&pdb->addr, pdb->addr.dbr_field_type, data.data(), nullptr, nullptr, nullptr)) != 0) {
-            printf("DataSourceCA::get: dbGet() failed: %li\n", result);
+            printf("DataSourceDb::get: dbGet() failed: %li\n", result);
             return;
         }
     }
 }
 
-DataSource *createDataSourceCA() { return new DataSourceCA(); }
+DataSource *createDataSourceDb() { return new DataSourceDb(); }
 
 } // namespace pvsave

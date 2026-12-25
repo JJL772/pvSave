@@ -62,7 +62,7 @@ pvsave::DataSource* pvsave::dataSource()
 {
     static DataSource* s;
     if (!s) {
-        s = createDataSourceCA();
+        s = createDataSourceDb();
     }
     return s;
 }
@@ -815,6 +815,7 @@ static void pvSave_SetLoggingLevelCallFunc(const iocshArgBuf* buf)
         logLevel = LL_Err;
     } else {
         printf("%s: level must be trace, debug, info, warn or err\n", funcName);
+        iocshSetError(-1);
     }
 }
 

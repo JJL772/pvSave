@@ -99,7 +99,7 @@ namespace pvsave {
         virtual void get(const Channel& channel, Data& pvData) = 0;
     };
 
-    DataSource* createDataSourceCA();
+    DataSource* createDataSourceDb();
 
     /**
     * SaveRestoreIO is the base class for all I/O readers/writers used by pvSave
