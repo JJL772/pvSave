@@ -16,6 +16,7 @@
 
 #include <stdlib.h>
 #include <string.h>
+#include <inttypes.h>
 #include <unordered_map>
 
 #include "epicsStdlib.h"
@@ -269,21 +270,21 @@ std::pair<bool, pvsave::Data> pvsave::dataParseString(const char* pstring, size_
 bool pvsave::dataToString(const Data& data, char* outBuf, size_t bufLen) {
     switch(data.type_code()) {
     case ETypeCode::INT8:
-        snprintf(outBuf, bufLen, "%d", data.value<int8_t>()); break;
+        snprintf(outBuf, bufLen, "%" PRIi8, data.value<int8_t>()); break;
     case ETypeCode::UINT8:
-        snprintf(outBuf, bufLen, "%d", data.value<uint8_t>()); break;
+        snprintf(outBuf, bufLen, "%" PRIu8, data.value<uint8_t>()); break;
     case ETypeCode::INT16:
-        snprintf(outBuf, bufLen, "%d", data.value<int16_t>()); break;
+        snprintf(outBuf, bufLen, "%" PRIi16, data.value<int16_t>()); break;
     case ETypeCode::UINT16:
-        snprintf(outBuf, bufLen, "%d", data.value<uint16_t>()); break;
+        snprintf(outBuf, bufLen, "%" PRIu16, data.value<uint16_t>()); break;
     case ETypeCode::INT32:
-        snprintf(outBuf, bufLen, "%d", data.value<int32_t>()); break;
+        snprintf(outBuf, bufLen, "%" PRIi32, data.value<int32_t>()); break;
     case ETypeCode::UINT32:
-        snprintf(outBuf, bufLen, "%u", data.value<uint32_t>()); break;
+        snprintf(outBuf, bufLen, "%" PRIu32, data.value<uint32_t>()); break;
     case ETypeCode::INT64:
-        snprintf(outBuf, bufLen, "%ld", data.value<int64_t>()); break;
+        snprintf(outBuf, bufLen, "%" PRIi64, data.value<int64_t>()); break;
     case ETypeCode::UINT64:
-        snprintf(outBuf, bufLen, "%lu", data.value<uint64_t>()); break;
+        snprintf(outBuf, bufLen, "%" PRIu64, data.value<uint64_t>()); break;
     case ETypeCode::FLOAT:
         snprintf(outBuf, bufLen, "%.17g", data.value<float>()); break;
     case ETypeCode::DOUBLE:
