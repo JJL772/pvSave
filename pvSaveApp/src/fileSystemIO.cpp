@@ -74,6 +74,8 @@ public:
 
     void report(FILE* fp, int indent) override;
 
+    bool recoverStaleHandle();
+
 protected:
     fileSystemIOType type_;
     std::string path_;
@@ -86,9 +88,14 @@ bool fileSystemIO::beginWrite() {
     if (!openFile())
         return false;
 
+do_seek:
+
     // Start from a clean slate; seek to start and truncate
     if (fseek(handle_, 0, SEEK_SET) != 0) {
         LOG_ERR("%s: fseek failed: %s\n", funcName, strerror(errno));
+        if (errno == ESTALE && recoverStaleHandle()) {
+            goto do_seek;
+        }
         return false;
     }
     
@@ -217,6 +224,17 @@ void fileSystemIO::endWriteJson() {
 }
 
 /**
+ * Attempt to recover file writing for a stale file handle.
+ */
+bool fileSystemIO::recoverStaleHandle() {
+    if (handle_) {
+        fclose(handle_);
+        handle_ = nullptr;
+    }
+    return openFile();
+}
+
+/**
  * Write data to disk
  */
 bool fileSystemIO::writeData(const DataSource::Channel &channel, const Data &value) {
@@ -258,8 +276,7 @@ bool fileSystemIO::readJson(std::map<std::string, Data>& pvs) {
                 auto result = dataParseString(reinterpret_cast<const char*>(value), l, pc->type);
                 if (!result.first) {
                     LOG_ERR("%s: Unable to parse data for %s\n", funcName, pc->curPv.c_str());
-                }
-                else {
+                } else {
                     pc->pvs.insert({pc->curPv, result.second});
                 }
             }
@@ -275,8 +292,7 @@ bool fileSystemIO::readJson(std::map<std::string, Data>& pvs) {
             if (sep == pc->curPv.npos) {
                 LOG_ERR("%s: Missing typecode for PV '%s'\n", funcName, key);
                 pc->skip = true; // Skip if errored
-            }
-            else {
+            } else {
                 pc->curPv.erase(sep);
                 auto tc = pvsave::typeCodeFromString(pc->curPv.c_str()+sep+1);
                 if (!tc.first) {
@@ -428,18 +444,26 @@ static void pvSave_ConfigureFileSystemIOCallFunc(const iocshArgBuf *buf) {
 
     if (!filePath || !ioName) {
         printf("%s: filePath and ioName must be provided", funcName);
+        iocshSetError(-1);
         return;
     }
 
     fileFormat = fileFormat ? fileFormat : "text";
 
     pvsave::fileSystemIOType type = pvsave::FSIO_TYPE_TEXT;
-    if (!epicsStrCaseCmp(fileFormat, "text"))
+    if (!epicsStrCaseCmp(fileFormat, "text")) {
         type = pvsave::FSIO_TYPE_TEXT;
-    else if (!epicsStrCaseCmp(fileFormat, "json"))
+    } else if (!epicsStrCaseCmp(fileFormat, "json")) {
         type = pvsave::FSIO_TYPE_JSON;
+    } else {
+        printf("%s: Invalid file format: must be 'text' or 'json'\n", funcName);
+        iocshSetError(-1);
+        return;
+    }
 
-    new pvsave::fileSystemIO(ioName, filePath, type);
+    // Just so valgrind and other leak checkers are happy with us...
+    static std::vector<pvsave::fileSystemIO*> fsIoList;
+    fsIoList.push_back(new pvsave::fileSystemIO(ioName, filePath, type));
 }
 
 void registerFSIO() {
