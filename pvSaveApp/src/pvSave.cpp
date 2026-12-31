@@ -346,13 +346,13 @@ static bool readPvList(FILE* fp, const char* defs, std::vector<std::string>& lis
 {
     MAC_HANDLE* handle = nullptr;
     if (macCreateHandle(&handle, nullptr) != 0) {
-        LOG_ERR("pvSave_AddPvSetList: macCreateHandle failed\n");
+        LOG_ERR("addSaveListPvsFromFile: macCreateHandle failed\n");
         return false;
     }
 
     char** pairs = nullptr;
     if (macParseDefns(handle, defs, &pairs) < 0) {
-        LOG_ERR("pvSave_AddPvSetList: macParseDefns failed to parse definitions string\n");
+        LOG_ERR("addSaveListPvsFromFile: macParseDefns failed to parse definitions string\n");
         macDeleteHandle(handle);
         return false;
     }
@@ -377,7 +377,7 @@ static bool readPvList(FILE* fp, const char* defs, std::vector<std::string>& lis
         char expanded[MAX_LINE_LENGTH] = {0};
         long elen = 0;
         if ((elen = macExpandString(handle, line, expanded, sizeof(expanded))) < 0) {
-            LOG_WARN("pvSave_AddPvSetList: unexpanded macro string '%s'\n", expanded);
+            LOG_WARN("addSaveListPvsFromFile: unexpanded macro string '%s'\n", expanded);
             // Treat this as a success
         }
 
@@ -395,7 +395,7 @@ static bool readPvList(FILE* fp, const char* defs, std::vector<std::string>& lis
         // Only insert if there's something left
         if (*l) {
             list.push_back(l);
-            LOG_TRACE("pvSave_AddPvSetList: adding '%s'\n", l);
+            LOG_TRACE("addSaveListPvsFromFile: adding '%s'\n", l);
         }
     }
 
@@ -435,14 +435,14 @@ static void tokenizeAndAdd(const char* recName, const char* fields, std::vector<
     for (const char* p = fields; *p; p++) {
         if (!isspace(*p)) {
             if (n > MAX_STRING_SIZE) {
-                LOG_ERR("pvSave_InitFromDb: field too long: '%s'\n", buf);
+                LOG_ERR("createSaveListFromDb: field too long: '%s'\n", buf);
                 return;
             }
             buf[n++] = *p;
         } else if (n > 0) {
             buf[n] = 0;
             list.push_back(std::string(recName) + '.' + buf);
-            LOG_TRACE("pvSave_InitFromDb: Adding '%s'\n", list[list.size()-1].c_str());
+            LOG_TRACE("createSaveListFromDb: Adding '%s'\n", list[list.size()-1].c_str());
             n = 0;
         }
     }
@@ -451,7 +451,7 @@ static void tokenizeAndAdd(const char* recName, const char* fields, std::vector<
     if (n > 0) {
         buf[n] = 0;
         list.push_back(std::string(recName) + '.' + buf);
-        LOG_TRACE("pvSave_InitFromDb: Adding '%s'\n", list[list.size()-1].c_str());
+        LOG_TRACE("createSaveListFromDb: Adding '%s'\n", list[list.size()-1].c_str());
     }
 }
 
@@ -552,19 +552,19 @@ void pvsInitHook(initHookState state)
 // IOCSH functions + registration
 //-------------------------------------------------------------------------//
 
-static void pvSave_CreatePvSetCallFunc(const iocshArgBuf* buf)
+static void createSaveListCallFunc(const iocshArgBuf* buf)
 {
     const char* name = buf[0].sval;
     double rate = buf[1].dval;
 
     if (rate < 10.0) {
-        printf("pvSave_CreatePvSet: rate must be >= 10 (%f)\n", rate);
+        printf("createSaveList: rate must be >= 10 (%f)\n", rate);
         iocshSetError(-1);
         return;
     }
 
     if (!name) {
-        printf("pvSave_CreatePvSet expects 'name' parameter\n");
+        printf("createSaveList expects 'name' parameter\n");
         iocshSetError(-1);
         return;
     }
@@ -572,9 +572,9 @@ static void pvSave_CreatePvSetCallFunc(const iocshArgBuf* buf)
     monitorSets.insert({name, std::make_shared<MonitorSet>(name, rate)});
 }
 
-static void pvSave_AddPvSetIOCallFunc(const iocshArgBuf* buf)
+static void addSaveListIOCallFunc(const iocshArgBuf* buf)
 {
-    constexpr const char* funcName = "pvSave_AddPvSetIO";
+    constexpr const char* funcName = "addSaveListIO";
     const char* name = buf[0].sval;
     const char* ioName = buf[1].sval;
 
@@ -601,9 +601,9 @@ static void pvSave_AddPvSetIOCallFunc(const iocshArgBuf* buf)
     }
 }
 
-static void pvSave_AddPvSetPvCallFunc(const iocshArgBuf* buf)
+static void addSaveListPvCallFunc(const iocshArgBuf* buf)
 {
-    constexpr const char* funcName = "pvSave_AddPvSetPv";
+    constexpr const char* funcName = "addSaveListPv";
     const char* name = buf[0].sval;
     const char* pvPattern = buf[1].sval;
 
@@ -622,9 +622,9 @@ static void pvSave_AddPvSetPvCallFunc(const iocshArgBuf* buf)
     mset->pvList.push_back(pvPattern);
 }
 
-static void pvSave_AddPvSetListCallFunc(const iocshArgBuf* buf)
+static void addSaveListPvsFromFileCallFunc(const iocshArgBuf* buf)
 {
-    constexpr const char* funcName = "pvSave_AddPvSetList";
+    constexpr const char* funcName = "addSaveListPvsFromFile";
     const char* name = buf[0].sval;
     const char* file = buf[1].sval;
     const char* macros = buf[2].sval;
@@ -648,9 +648,9 @@ static void pvSave_AddPvSetListCallFunc(const iocshArgBuf* buf)
     }
 }
 
-static void pvSave_SetPvSetRestoreStageCallFunc(const iocshArgBuf* buf)
+static void setSaveListRestoreStageCallFunc(const iocshArgBuf* buf)
 {
-    constexpr const char* funcName = "pvSave_SetPvSetRestoreStage";
+    constexpr const char* funcName = "setSaveListRestoreStage";
     const char* name = buf[0].sval;
     const char* stage = buf[1].sval;
 
@@ -702,7 +702,7 @@ static void pvSave_SetPvSetRestoreStageCallFunc(const iocshArgBuf* buf)
     }
 }
 
-static void pvSave_ListPvSetsCallFunc(const iocshArgBuf* buf)
+static void pvSave_ShowSaveListsCallFunc(const iocshArgBuf* buf)
 {
     for (auto& pair : monitorSets) {
         auto* context = pair.second->context;
@@ -723,9 +723,9 @@ static void pvSave_ListPvSetsCallFunc(const iocshArgBuf* buf)
     }
 }
 
-static void pvSave_ListChannelsCallFunc(const iocshArgBuf* buf)
+static void pvSave_ShowChannelsCallFunc(const iocshArgBuf* buf)
 {
-    constexpr const char* funcName = "pvSave_ListChannels";
+    constexpr const char* funcName = "pvSave_ShowChannels";
     const char* name = buf[0].sval;
     const char* filter = buf[1].sval;
 
@@ -755,9 +755,9 @@ static void pvSave_ListChannelsCallFunc(const iocshArgBuf* buf)
     }
 }
 
-static void pvSave_SetThreadPriorityCallFunc(const iocshArgBuf* buf)
+static void pvSave_SetThreadPrioCallFunc(const iocshArgBuf* buf)
 {
-    constexpr const char* funcName = "pvSave_SetThreadPriority";
+    constexpr const char* funcName = "pvSave_SetThreadPrio";
     const char* prio = buf[0].sval;
 
     if (s_threadId) {
@@ -792,11 +792,11 @@ static void pvSave_SaveCallFunc(const iocshArgBuf* buf)
     pvsave::saveAllNow();
 }
 
-static void pvSave_SetLoggingLevelCallFunc(const iocshArgBuf* buf)
+static void pvSave_SetLogLevelCallFunc(const iocshArgBuf* buf)
 {
-    const char* funcName = "pvSave_SetLoggingLevel";
+    const char* funcName = "pvSave_SetLogLevel";
     if (!buf[0].sval) {
-        printf("USAGE: pvSave_SetLoggingLevel [trace|debug|info|warn|err]\n");
+        printf("USAGE: pvSave_SetLogLevel [trace|debug|info|warn|err]\n");
         iocshSetError(-1);
         return;
     }
@@ -819,9 +819,9 @@ static void pvSave_SetLoggingLevelCallFunc(const iocshArgBuf* buf)
     }
 }
 
-static void pvSave_InitFromDbCallFunc(const iocshArgBuf* buf)
+static void createSaveListFromDbCallFunc(const iocshArgBuf* buf)
 {
-    constexpr const char* funcName = "pvSave_InitFromDb";
+    constexpr const char* funcName = "createSaveListFromDb";
     if (!buf[0].sval) {
         printf("USAGE: %s monitorSetName\n", funcName);
         iocshSetError(-1);
@@ -858,73 +858,73 @@ static void pvSave_InitFromDbCallFunc(const iocshArgBuf* buf)
 
 void registerFuncs()
 {
-    /* pvSave_CreatePvSet */
+    /* createSaveList */
     {
         static iocshArg arg0 = {"setName", iocshArgString};
         static iocshArg arg1 = {"rate", iocshArgDouble};
         static const iocshArg* args[] = {&arg0, &arg1};
-        static iocshFuncDef funcDef = {"pvSave_CreatePvSet", 2, args};
-        iocshRegister(&funcDef, pvSave_CreatePvSetCallFunc);
+        static iocshFuncDef funcDef = {"createSaveList", 2, args};
+        iocshRegister(&funcDef, createSaveListCallFunc);
     }
 
-    /* pvSave_AddPvSetIO */
+    /* addSaveListIO */
     {
         static iocshArg arg0 = {"setName", iocshArgString};
         static iocshArg arg1 = {"ioName", iocshArgString};
         static const iocshArg* args[] = {&arg0, &arg1};
-        static iocshFuncDef funcDef = {"pvSave_AddPvSetIO", 2, args};
-        iocshRegister(&funcDef, pvSave_AddPvSetIOCallFunc);
+        static iocshFuncDef funcDef = {"addSaveListIO", 2, args};
+        iocshRegister(&funcDef, addSaveListIOCallFunc);
     }
 
-    /* pvSave_AddPvSetPv */
+    /* addSaveListPv */
     {
         static iocshArg arg0 = {"setName", iocshArgString};
         static iocshArg arg1 = {"pvNameRegexp", iocshArgString};
         static const iocshArg* args[] = {&arg0, &arg1};
-        static iocshFuncDef funcDef = {"pvSave_AddPvSetPv", 2, args};
-        iocshRegister(&funcDef, pvSave_AddPvSetPvCallFunc);
+        static iocshFuncDef funcDef = {"addSaveListPv", 2, args};
+        iocshRegister(&funcDef, addSaveListPvCallFunc);
     }
 
-    /* pvSave_SetPvSetRestoreStage */
+    /* setSaveListRestoreStage */
     {
         static iocshArg arg0 = {"setName", iocshArgString};
         static iocshArg arg1 = {"stage", iocshArgString};
         static const iocshArg* args[] = {&arg0, &arg1};
-        static iocshFuncDef funcDef = {"pvSave_SetPvSetRestoreStage", 2, args};
-        iocshRegister(&funcDef, pvSave_SetPvSetRestoreStageCallFunc);
+        static iocshFuncDef funcDef = {"setSaveListRestoreStage", 2, args};
+        iocshRegister(&funcDef, setSaveListRestoreStageCallFunc);
     }
 
-    /* pvSave_ListChannels */
+    /* pvSave_ShowChannels */
     {
         static iocshArg arg0 = {"setName", iocshArgString};
         static iocshArg arg1 = {"filter", iocshArgString};
         static const iocshArg* args[] = {&arg0, &arg1};
-        static iocshFuncDef funcDef = {"pvSave_ListChannels", 2, args};
-        iocshRegister(&funcDef, pvSave_ListChannelsCallFunc);
+        static iocshFuncDef funcDef = {"pvSave_ShowChannels", 2, args};
+        iocshRegister(&funcDef, pvSave_ShowChannelsCallFunc);
     }
 
-    /* pvSave_AddPvSetListCallFunc */
+    /* addSaveListPvsFromFileCallFunc */
     {
         static iocshArg arg0 = {"pvSetName", iocshArgString};
         static iocshArg arg1 = {"file", iocshArgString};
         static iocshArg arg2 = {"macroString", iocshArgString};
         static const iocshArg* args[] = {&arg0, &arg1, &arg2};
-        static iocshFuncDef funcDef = {"pvSave_AddPvSetList", 3, args};
-        iocshRegister(&funcDef, pvSave_AddPvSetListCallFunc);
+        static iocshFuncDef funcDef = {"addSaveListPvsFromFile", 3, args};
+        iocshRegister(&funcDef, addSaveListPvsFromFileCallFunc);
     }
 
-    /* pvSave_ListPvSets */
+    /* pvSave_ShowSaveLists */
     {
-        static const iocshFuncDef funcDef = {"pvSave_ListPvSets", 0, nullptr};
-        iocshRegister(&funcDef, pvSave_ListPvSetsCallFunc);
+        static const iocshFuncDef funcDef = {"pvSave_ShowSaveLists", 0, nullptr};
+        iocshRegister(&funcDef, pvSave_ShowSaveListsCallFunc);
     }
 
-    /* pvSave_SetThreadPriority */
+    /* pvSave_SetThreadPrio */
     {
         static iocshArg arg0 = {"priority", iocshArgString};
         static const iocshArg* args[] = {&arg0};
-        static iocshFuncDef funcDef = {"pvSave_SetThreadPriority", 1, args};
-        iocshRegister(&funcDef, pvSave_SetThreadPriorityCallFunc);
+        static iocshFuncDef funcDef = {"pvSave_SetThreadPrio", 1, args};
+        iocshRegister(&funcDef, pvSave_SetThreadPrioCallFunc);
     }
 
     /* pvSave_Save */
@@ -938,15 +938,15 @@ void registerFuncs()
         static iocshArg arg0 = {"level", iocshArgString};
         static const iocshArg* args[] = {&arg0};
         static iocshFuncDef funcDef = {"pvSave_SetLogLevel", 1, args};
-        iocshRegister(&funcDef, pvSave_SetLoggingLevelCallFunc);
+        iocshRegister(&funcDef, pvSave_SetLogLevelCallFunc);
     }
 
-    /* pvSave_InitFromDb */
+    /* createSaveListFromDb */
     {
         static iocshArg arg0 = {"monitorSet", iocshArgString};
         static const iocshArg* args[] = {&arg0};
-        static iocshFuncDef funcDef = {"pvSave_InitFromDb", 1, args};
-        iocshRegister(&funcDef, pvSave_InitFromDbCallFunc);
+        static iocshFuncDef funcDef = {"createSaveListFromDb", 1, args};
+        iocshRegister(&funcDef, createSaveListFromDbCallFunc);
     }
 
     initHookRegister(pvsInitHook);
