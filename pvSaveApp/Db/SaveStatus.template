@@ -24,6 +24,7 @@ record(stringin, "$(P)PVS_$(N)_LastSave") {
 # Last save duration $(N)
 record(longin, "$(P)PVS_$(N)_LastDur") {
     field(DESC, "Last save duration (perf monitor)")
+    field(EGU, "ms")
     field(DTYP, "pvSaveStatus")
     field(INP, "@savePerf$(N)")
     field(SCAN, "I/O Intr")
