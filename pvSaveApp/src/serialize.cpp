@@ -17,7 +17,6 @@
 #include <stdlib.h>
 #include <string.h>
 #include <inttypes.h>
-#include <unordered_map>
 
 #include "epicsStdlib.h"
 #include "epicsAssert.h"
@@ -95,12 +94,10 @@ const char* pvsave::parseString(const char* pstr, std::string& out) {
                 continue;
             }
             return pstr;
-        }
-        else if (*s == '"') {
+        } else if (*s == '"') {
             ++s;
             return s;
-        }
-        else {
+        } else {
             out.push_back(*s);
         }
     }
@@ -115,39 +112,39 @@ void pvsave::pindent(FILE* fp, int indent) {
 
 static constexpr struct { const char* name; dbfType type; } STR_TO_DBTYPE[] =
 {
-    { "string",    DBF_STRING },
-    { "int8_t",    DBF_CHAR },
-    { "uint8_t",   DBF_UCHAR },
-    { "int16_t",   DBF_SHORT },
-    { "uint16_t",  DBF_USHORT },
-    { "int32_t",   DBF_LONG },
-    { "uint32_t",  DBF_ULONG },
-    { "int64_t",   DBF_INT64 },
-    { "uint64_t",  DBF_UINT64 },
-    { "float32",   DBF_FLOAT },
-    { "float64",   DBF_DOUBLE },
-    { "enum",      DBF_ENUM },
-    { "menu",      DBF_MENU },
-    { "device",    DBF_DEVICE },
-    { "inlnk",     DBF_INLINK },
-    { "outlnk",    DBF_OUTLINK },
-    { "fwdlnk",    DBF_FWDLINK },
-    { "noaccess",  DBF_NOACCESS }
+    { "str",        DBF_STRING },
+    { "i8",         DBF_CHAR },
+    { "u8",         DBF_UCHAR },
+    { "i16",        DBF_SHORT },
+    { "u16",        DBF_USHORT },
+    { "i32",        DBF_LONG },
+    { "u32",        DBF_ULONG },
+    { "i64",        DBF_INT64 },
+    { "u64",        DBF_UINT64 },
+    { "f32",        DBF_FLOAT },
+    { "f64",        DBF_DOUBLE },
+    { "enum",       DBF_ENUM },
+    { "menu",       DBF_MENU },
+    { "device",     DBF_DEVICE },
+    { "inlnk",      DBF_INLINK },
+    { "outlnk",     DBF_OUTLINK },
+    { "fwdlnk",     DBF_FWDLINK },
+    { "noaccess",   DBF_NOACCESS }
 };
 
 static constexpr const char* DBTYPE_TO_STR[] =
 {
-    "string",       /*DBF_STRING*/
-    "int8_t",       /*DBF_CHAR*/
-    "uint8_t",      /*DBF_UCHAR*/
-    "int16_t",      /*DBF_SHORT*/
-    "uint16_t",     /*DBF_USHORT*/
-    "int32_t",      /*DBF_LONG*/
-    "uint32_t",     /*DBF_ULONG*/
-    "int64_t",      /*DBF_INT64*/
-    "uint64_t",     /*DBF_UINT64*/
-    "float32",      /*DBF_FLOAT*/
-    "float64",      /*DBF_DOUBLE*/
+    "str",          /*DBF_STRING*/
+    "i8_t",         /*DBF_CHAR*/
+    "u8_t",         /*DBF_UCHAR*/
+    "i16_t",        /*DBF_SHORT*/
+    "u16_t",        /*DBF_USHORT*/
+    "i32_t",        /*DBF_LONG*/
+    "u32_t",        /*DBF_ULONG*/
+    "i64_t",        /*DBF_INT64*/
+    "u64_t",        /*DBF_UINT64*/
+    "f32",          /*DBF_FLOAT*/
+    "f64",          /*DBF_DOUBLE*/
     "enum",         /*DBF_ENUM*/
     "menu",         /*DBF_MENU*/
     "device",       /*DBF_DEVICE*/
