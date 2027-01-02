@@ -41,7 +41,7 @@
 using namespace pvsave;
 
 constexpr int MAX_LINE_LENGTH = 1024;
-constexpr int DEFAULT_THREAD_PRIO = epicsThreadPriorityLow;
+constexpr int DEFAULT_THREAD_PRIO = epicsThreadPriorityCAServerLow;
 
 int pvsave::configuredThreadPriority = DEFAULT_THREAD_PRIO;
 static epicsThreadId s_threadId = 0;
@@ -544,7 +544,12 @@ void pvsInitHook(initHookState state)
         opts.joinable = false;
         opts.priority = configuredThreadPriority;
         opts.stackSize = epicsThreadStackMedium;
-        epicsThreadCreateOpt("pvSave", pvSaveThreadProc, nullptr, &opts);
+        s_threadId = epicsThreadCreateOpt("pvSave", pvSaveThreadProc, nullptr, &opts);
+
+        if (!s_threadId) {
+            errlogPrintf("pvSave thread failed to start\n");
+            abort();
+        }
     }
 }
 
@@ -767,7 +772,7 @@ static void pvSave_SetThreadPrioCallFunc(const iocshArgBuf* buf)
     }
 
     if (!strcmp(prio, "low")) {
-        configuredThreadPriority = epicsThreadPriorityLow;
+        configuredThreadPriority = epicsThreadPriorityCAServerLow;
     } else if (!strncmp(prio, "med", 3)) {
         configuredThreadPriority = epicsThreadPriorityMedium;
     } else if (!strcmp(prio, "high")) {
